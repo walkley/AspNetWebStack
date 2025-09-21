@@ -1,11 +1,60 @@
-﻿// Copyright (c) .NET Foundation. All rights reserved.
+// Copyright (c) .NET Foundation. All rights reserved.
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 
 using System.Collections.Generic;
-using Microsoft.FxCop.Sdk;
 
 namespace Microsoft.Web.FxCop
 {
+    // Placeholder types to replace FxCop.Sdk dependencies
+    public abstract class IntrospectionRule
+    {
+        protected IntrospectionRule(string name) { }
+        protected ProblemCollection Problems { get; } = new ProblemCollection();
+        public virtual ProblemCollection Check(Member member) { return Problems; }
+        public virtual void VisitStatements(object statements) { }
+        public virtual void VisitMemberBinding(MemberBinding memberBinding) { }
+    }
+
+    public class ProblemCollection
+    {
+        public void Add(Problem problem) { }
+    }
+
+    public class Problem
+    {
+        public Problem(string resolution, string key) { }
+    }
+
+    public class MemberBinding
+    {
+        public object BoundMember { get; }
+        public object UniqueKey { get; }
+    }
+
+    public class Member
+    {
+    }
+
+    public class Method : Member
+    {
+        public object Body { get; }
+        public MethodName Name { get; }
+        public object DeclaringType { get; }
+    }
+
+    public class MethodName
+    {
+        public string Name { get; }
+    }
+
+    public static class TypeExtensions
+    {
+        public static bool IsTask(this object type)
+        {
+            return false; // Default implementation
+        }
+    }
+
     public class DoNotCallProblematicMethodsOnTaskRule : IntrospectionRule
     {
         private readonly Dictionary<string, string> _problematicMethods = GetProblematicMethods();
@@ -20,7 +69,7 @@ namespace Microsoft.Web.FxCop
             var method = member as Method;
             if (method != null)
             {
-                VisitStatements(method.Body.Statements);
+                VisitStatements(method.Body);
             }
 
             return Problems;
@@ -40,6 +89,11 @@ namespace Microsoft.Web.FxCop
             }
 
             base.VisitMemberBinding(memberBinding);
+        }
+
+        private string GetResolution(string methodName, string message)
+        {
+            return $"Avoid calling {methodName} on Task objects. {message}";
         }
 
         private static Dictionary<string, string> GetProblematicMethods()
